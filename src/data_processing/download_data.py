@@ -11,6 +11,9 @@ SUMMARY
   Optional: pass a different URL, or a path to a zip you already have, as the first argument.
   The scripts that BUILT these files (catalog.py, mstot.py, tomt.py, splits.py) are still in this folder
   for reference, but you do not need to run them.
+
+AI Attribution: Code and syntax from Claude under my specifications and design choices. I reviewed the code and double checked any outputs.
+
 """
 import os
 import sys

@@ -9,6 +9,9 @@ WHAT THIS FILE DOES (high level)
   It is a regex cleaner, so it is not perfect. wikitext_test.py compared it with Wikipedia's own
   plain-text conversion on 200 films: word counts within 5% for 100% of them, and no leftover markup.
   The cleaning order matters, and is explained inside strip_markup().
+
+AI Attribution: Code and syntax from Claude under my specifications and design choices. I reviewed the code and double checked any outputs.
+
 """
 import html
 import re

@@ -1,5 +1,5 @@
 """
-mstot.py -- builds the TEST set from MS-ToT (Step 2 of the data pipeline)
+mstot.py -- builds the TEST set from MS-ToT
 
 WHAT THIS FILE DOES (high level)
   MS-ToT is a small set of 1,000 real "what's that movie?" questions, labelled with the film
@@ -16,12 +16,8 @@ WHAT THIS FILE DOES (high level)
           match = "exact" (title already in the catalog), "redirect" (found after following a
           Wikipedia redirect), or "added" (was missing, so we added it to the catalog)
 
-RUN THIS AFTER catalog.py STAGE 1 HAS FINISHED (it needs data/raw/titles.tsv to be complete).
-HOW TO RUN (from the project root):
-    export WIKI_USER_AGENT="tot-film-search (your_email@example.com)"
-    python3 src/data_processing/mstot.py
-If it adds films to the catalog, rerun catalog.py afterwards to download their text
-(it only downloads what is missing, so it is quick).
+AI Attribution: Code and syntax from Claude under my specifications and design choices. I reviewed the code and double checked any outputs.
+
 """
 import csv
 import json

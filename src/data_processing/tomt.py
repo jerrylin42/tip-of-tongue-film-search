@@ -23,12 +23,9 @@ WHAT THIS FILE DOES (high level)
   Splitting into train/validation and removing the MS-ToT test films happens afterwards (splits.py).
   Needs data/processed/catalog.jsonl (from catalog.py) to exist first.
 
-HOW TO RUN (from the project root)
-    export WIKI_USER_AGENT="tot-film-search (your_email@example.com)"
-    python3 src/data_processing/tomt.py --list                 # prints the files on the Webis server
-    python3 src/data_processing/tomt.py --url <URL1> <URL2>  # runs everything (one or more data files)
-  Useful options:  --rescan  (redo stage 2 after changing a filter)   --limit 20000  (quick test on a small
-  slice of the file; uses separate files so it does not disturb a real run)
+  
+AI Attribution: Code and syntax from Claude under my specifications and design choices. I reviewed the code and double checked any outputs.
+
 """
 import argparse
 import csv

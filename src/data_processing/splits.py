@@ -17,7 +17,9 @@ SUMMARY
     4. Split BY FILM: about 15% of the films go to validation and none of their posts are in train. This way the
        validation score measures "can it find a film it never trained on", which is also what the test set measures.
 
-  Run (from the project root):  python3 src/data_processing/splits.py
+
+AI Attribution: Code and syntax from Claude under my specifications and design choices. I reviewed the code and double checked any outputs.
+
 """
 import json
 import random

@@ -1,5 +1,5 @@
 """
-catalog.py -- builds the Wikipedia film catalog (Step 1 of the data pipeline)
+catalog.py -- builds the Wikipedia film catalog
 
 WHAT THIS FILE DOES (high level)
   Downloads the text of every English Wikipedia film that appears in a yearly film category
@@ -18,16 +18,8 @@ WHAT THIS FILE DOES (high level)
 
   Output row: {pageid, title, year, text, text_source ("plot" / "intro" / "none"), n_words}
 
-  (Older runs used a slower one-film-per-request method that saved data/raw/plots.jsonl. That file is
-  no longer used, so that all films share the same text cleaning.)
+AI Attribution: Code and syntax from Claude under my specifications and design choices. I reviewed the code and double checked outputs.
 
-HOW TO RUN (from the project root, in the VS Code terminal)
-  Small test (a few minutes; 30 films from 2019 only):
-      export WIKI_USER_AGENT="tot-film-search (your_email@example.com)"
-      python3 src/data_processing/catalog.py --first 2019 --last 2019 --limit 30
-  Real run (overnight; keep the Mac plugged in with the lid open):
-      caffeinate -i python3 src/data_processing/catalog.py
-  If it stops for any reason, run the same command again.
 """
 import argparse
 import json
