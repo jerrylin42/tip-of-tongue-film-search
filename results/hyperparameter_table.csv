@@ -1,0 +1,5 @@
+run,best epoch,best val recall@10,train loss at best epoch,train loss at last epoch
+lr 5e-5,2,0.4825,1.187,0.861
+lr 2e-5,2,0.478,1.375,1.142
+lr 1e-5,2,0.464,1.497,1.303
+"lr 2e-5, no weight decay",2,0.4785,1.374,1.142

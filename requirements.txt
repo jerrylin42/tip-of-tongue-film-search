@@ -6,3 +6,5 @@ PyStemmer
 torch
 transformers
 tqdm
+pandas
+matplotlib
