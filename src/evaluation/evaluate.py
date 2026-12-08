@@ -14,7 +14,7 @@ SUMMARY
     5. saves every query's rank in results/per_query_<system>.csv (the error analysis uses this later).
 
   Run (from the project root):
-      python3 -m src.evaluation.evaluate --system random|bm25|dense|hybrid [--run zeroshot|<checkpoint name>]
+      python3 -m src.evaluation.evaluate --system random|bm25|dense|hybrid|rerank [--run zeroshot|<checkpoint name>]
       e.g., python3 -m src.evaluation.evaluate --system bm25
             python3 -m src.evaluation.evaluate --system dense --run ft_lr5e5   (needs a GPU the first time: encodes the catalog)
 
@@ -57,10 +57,10 @@ def save_row(system, scores, n_queries, seconds):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--system", required=True, choices=["random", "bm25", "dense", "hybrid"])
+    ap.add_argument("--system", required=True, choices=["random", "bm25", "dense", "hybrid", "rerank"])
     ap.add_argument("--run", default="zeroshot")   # dense/hybrid: 'zeroshot' or a checkpoint name, e.g. ft_lr5e5
     args = ap.parse_args()
-    # results row / file name: random, bm25, dense_zeroshot, hybrid_ft_lr5e5, ...
+    # results row / file name: random, bm25, dense_zeroshot, hybrid_ft_lr5e5, rerank_ft_lr5e5, ...
     system = args.system if args.system in ("random", "bm25") else f"{args.system}_{args.run}"
 
     catalog = load_catalog()
@@ -83,6 +83,13 @@ def main():
         from src.retrieval.dense import DenseIndex
         from src.retrieval.fusion import HybridRanker
         rankings = HybridRanker(BM25Index(catalog), DenseIndex(catalog, args.run)).search(queries, DEPTH)
+    elif args.system == "rerank":  # hybrid first (stage 1), then a cross-encoder re-sorts its top 30 (stage 2)
+        from src.retrieval.bm25 import BM25Index
+        from src.retrieval.dense import DenseIndex
+        from src.retrieval.fusion import HybridRanker
+        from src.retrieval.rerank import Reranker
+        first_stage = HybridRanker(BM25Index(catalog), DenseIndex(catalog, args.run))
+        rankings = Reranker(catalog, first_stage).search(queries, DEPTH)
     seconds = time.time() - start
 
     ranks = [gold_rank(ranked, t["gold"]) for ranked, t in zip(rankings, tests)]
