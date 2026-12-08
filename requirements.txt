@@ -5,3 +5,4 @@ bm25s>=0.2
 PyStemmer
 torch
 transformers
+tqdm

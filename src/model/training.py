@@ -18,14 +18,25 @@ AI Attribution: Claude used for majority of file (batching, optimizer, validatio
 It provided major assistance in code for weight updating and backprop and debugging. 
 I reviewed all code and outputs. 
 """
+import os
+
+# Keep TensorFlow/JAX out of this process. Each one grabs ~75% of the GPU memory the moment it loads
+# (this caused out-of-memory errors on Kaggle). We only use PyTorch. Must stay above the other imports.
+os.environ.setdefault("USE_TF", "0")
+os.environ.setdefault("USE_JAX", "0")
+os.environ.setdefault("USE_FLAX", "0")
+os.environ.setdefault("JAX_PLATFORMS", "cpu")
+os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
+os.environ.setdefault("TF_FORCE_GPU_ALLOW_GROWTH", "true")
+
 import argparse
 import csv
-import os
 import random
 
 import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Dataset
+from tqdm import tqdm
 from transformers import get_cosine_schedule_with_warmup
 
 from src.data_io import PROCESSED, load_catalog, read_jsonl
@@ -138,7 +149,7 @@ def main():
         model.train()        # train mode (dropout on)
         running_loss = 0.0
 
-        for q_batch, d_batch, gold_ids, doc_ids in loader:
+        for q_batch, d_batch, gold_ids, doc_ids in tqdm(loader):   # tqdm = live progress bar
             # move everything to the GPU
             q_batch = {k: v.to(device) for k, v in q_batch.items()}
             d_batch = {k: v.to(device) for k, v in d_batch.items()}
