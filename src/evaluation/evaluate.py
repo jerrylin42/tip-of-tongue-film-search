@@ -14,12 +14,14 @@ SUMMARY
     5. saves every query's rank in results/per_query_<system>.csv (the error analysis uses this later).
 
   Run (from the project root):
-      python3 -m src.evaluation.evaluate --system INSERT_RANKING_SYSTEM_HERE
+      python3 -m src.evaluation.evaluate --system random|bm25|dense|hybrid [--run zeroshot|<checkpoint name>]
       e.g., python3 -m src.evaluation.evaluate --system bm25
+            python3 -m src.evaluation.evaluate --system dense --run ft_lr5e5   (needs a GPU the first time: encodes the catalog)
 
 AI Attribution: Code and syntax from Claude under my specifications and design choices. I reviewed the code and double checked any outputs.
 
 """
+import src.env_guard  # noqa: F401  (keep TensorFlow/JAX off the GPU; must come first)
 import argparse
 import csv
 import os
@@ -55,8 +57,11 @@ def save_row(system, scores, n_queries, seconds):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--system", required=True, choices=["random", "bm25"])
-    system = ap.parse_args().system
+    ap.add_argument("--system", required=True, choices=["random", "bm25", "dense", "hybrid"])
+    ap.add_argument("--run", default="zeroshot")   # dense/hybrid: 'zeroshot' or a checkpoint name, e.g. ft_lr5e5
+    args = ap.parse_args()
+    # results row / file name: random, bm25, dense_zeroshot, hybrid_ft_lr5e5, ...
+    system = args.system if args.system in ("random", "bm25") else f"{args.system}_{args.run}"
 
     catalog = load_catalog()
     tests = load_test_queries(catalog)
@@ -64,12 +69,20 @@ def main():
     print(f"{len(catalog)} films, {len(tests)} test queries, system = {system}")
 
     start = time.time()
-    if system == "random":  # the floor every real system must beat
+    if args.system == "random":  # the floor every real system must beat
         from src.retrieval.random_baseline import RandomRanker
         rankings = RandomRanker(catalog).search(queries, DEPTH)
-    elif system == "bm25":
+    elif args.system == "bm25":
         from src.retrieval.bm25 import BM25Index
         rankings = BM25Index(catalog).search(queries, DEPTH)
+    elif args.system == "dense":  # meaning-based search with the chosen model's saved film vectors
+        from src.retrieval.dense import DenseIndex
+        rankings = DenseIndex(catalog, args.run).search(queries, DEPTH)
+    elif args.system == "hybrid":  # BM25 + dense merged with reciprocal rank fusion
+        from src.retrieval.bm25 import BM25Index
+        from src.retrieval.dense import DenseIndex
+        from src.retrieval.fusion import HybridRanker
+        rankings = HybridRanker(BM25Index(catalog), DenseIndex(catalog, args.run)).search(queries, DEPTH)
     seconds = time.time() - start
 
     ranks = [gold_rank(ranked, t["gold"]) for ranked, t in zip(rankings, tests)]
