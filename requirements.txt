@@ -3,3 +3,5 @@ numpy
 scipy
 bm25s>=0.2
 PyStemmer
+torch
+transformers
