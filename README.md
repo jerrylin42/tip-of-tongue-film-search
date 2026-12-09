@@ -29,7 +29,8 @@ python -m src.app.app                            # open the link it prints
 The first launch takes about a minute. Then describe a film in the box and press Search to get the 20 most likely films.
 
 ## Video Links
-
+https://youtu.be/2tbdevH8vQE 
+https://youtu.be/DTkmPBCreps 
 ## Evaluation
 
 There are two comparisons: (1) a **hyperparameter sweep** that picks the best hyperparameters, assessed on a
