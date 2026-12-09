@@ -1,0 +1,1 @@
+There are no model files here because they have been packaged into a release (see releases in Github) for downloading. See the setup.md to see how to download the models for running on your personal device. 

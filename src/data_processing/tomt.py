@@ -13,12 +13,11 @@ WHAT THIS FILE DOES (high level)
     STAGE 3  wikidata : turn IMDb ids found in answers into Wikipedia   -> data/raw/imdb_to_wiki.json
                         titles (a lookup on Wikidata, cached)
     STAGE 4  match    : map each answer to a film in OUR catalog        -> data/processed/pairs_high.jsonl
-                        (the ladder of methods is explained below)         pairs_medium.jsonl
-                                                                           tomt_report.json
+                        (the ladder of methods is explained below)         tomt_report.json
 
-  HIGH-confidence pairs are used for training. MEDIUM-confidence pairs are saved separately and are
-  used ONLY for the "clean data vs noisier data" experiment. Everything that is thrown away is counted
-  by reason in tomt_report.json, so we can see exactly what the extractor drops and why.
+  Only HIGH-confidence pairs are kept for training; answers matched only by the weaker methods are dropped.
+  Everything that is thrown away is counted by reason in tomt_report.json, so we can see exactly what the
+  extractor drops and why.
 
   Splitting into train/validation and removing the MS-ToT test films happens afterwards (splits.py).
   Needs data/processed/catalog.jsonl (from catalog.py) to exist first.
@@ -77,7 +76,6 @@ HEDGE_RE = re.compile(
     r"it'?s called|the (?:movie|film) is(?: called)?|it'?s|its|that'?s|that is|this is|called|is it|was it|is this|was this)\s+",
     re.I)
 HIGH = {"wiki_link", "imdb_link", "answer_equals_title"}   # trusted methods -> training pairs
-MEDIUM = {"bracket_title", "title_in_text"}                 # weaker methods -> separate file
 
 
 # ===========================================================================
@@ -326,8 +324,9 @@ def stage3_wikidata(candidates, limit):
 #   HIGH   1. wiki_link           the answer links to the film's Wikipedia page
 #          2. imdb_link           the answer links to IMDb, which Wikidata mapped to a Wikipedia page
 #          3. answer_equals_title the answer's first line IS a film title (after removing "I think it's ...")
-#   MEDIUM 4. bracket_title       the text of a markdown link, [Film Title](url), is a film title
+#   WEAK   4. bracket_title       the text of a markdown link, [Film Title](url), is a film title
 #          5. title_in_text       a 2+ word film title appears inside the answer and covers much of its first line
+#          (weak matches are not used: they are dropped and counted as "low_confidence_method")
 # A title can belong to several films (remakes). The year mentioned in the answer decides; if it cannot, the
 # answer is dropped ("ambiguous" / "year_conflict") rather than guessed. Each film's year comes from its
 # title's "(1978 film)" part, else from the year category it was found in.
@@ -445,8 +444,7 @@ def stage4_match(candidates, imdb_to_wiki, scan_stats, limit):
     rows = cat[0]
     suffix = "_test" if limit else ""
     methods, drops, films = Counter(), Counter(), set()
-    with open(f"{PROCESSED}/pairs_high{suffix}.jsonl", "w", encoding="utf-8") as hi, \
-         open(f"{PROCESSED}/pairs_medium{suffix}.jsonl", "w", encoding="utf-8") as med:
+    with open(f"{PROCESSED}/pairs_high{suffix}.jsonl", "w", encoding="utf-8") as hi:
         for c in candidates:
             method, idx, detail = map_answer(c["answer"], cat, imdb_to_wiki)
             if idx is None:
@@ -460,19 +458,21 @@ def stage4_match(candidates, imdb_to_wiki, scan_stats, limit):
             if len(base.split()) >= 2 and f" {base} " in f" {norm(c['query'])} ":
                 drops["title_in_query"] += 1  # the post already names the film: the pair would teach copying
                 continue
-            tier = "high" if method in HIGH else "medium"
+            if method not in HIGH:
+                drops["low_confidence_method"] += 1  # weaker methods are not used
+                continue
             methods[method] += 1
             films.add(film["title"])
-            append_jsonl(hi if tier == "high" else med, {
+            append_jsonl(hi, {
                 "post_id": c["post_id"], "query": c["query"], "film_title": film["title"], "pageid": film["pageid"],
-                "method": method, "tier": tier, "answer": c["answer"][:200], "created_utc": c["created_utc"]})
-    n_high = sum(v for k, v in methods.items() if k in HIGH)
-    report = {"scan": scan_stats, "pairs_high": n_high, "pairs_medium": sum(methods.values()) - n_high,
+                "method": method, "tier": "high", "answer": c["answer"][:200], "created_utc": c["created_utc"]})
+    n_high = sum(methods.values())
+    report = {"scan": scan_stats, "pairs_high": n_high,
               "by_method": dict(methods), "drops_in_matching": dict(drops), "distinct_films": len(films)}
     json.dump(report, open(f"{PROCESSED}/tomt_report{suffix}.json", "w"), indent=1)
     print("\nscan:", {k: v for k, v in scan_stats.items() if k != "top_tags"})
     print("most common tags (add non-movie ones to NON_MOVIE_TAGS):", scan_stats["top_tags"][:25])
-    print(f"\npairs: {n_high} high-confidence, {report['pairs_medium']} medium-confidence, {len(films)} distinct films")
+    print(f"\npairs: {n_high} high-confidence, {len(films)} distinct films")
     print("by method:", dict(methods))
     print("dropped while matching:", dict(drops.most_common()))
 

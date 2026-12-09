@@ -3,11 +3,9 @@ splits.py  --  turns the matched Reddit pairs into the final train / validation 
 
 SUMMARY
   Input : data/processed/pairs_high.jsonl      (from tomt.py: query -> film pairs, high confidence)
-          data/processed/pairs_medium.jsonl    (less certain pairs, only for the "clean vs noisy data" experiment)
           data/processed/mstot_queries.jsonl   (the MS-ToT TEST set, from mstot.py)
   Output: data/processed/train.jsonl           (training pairs)
           data/processed/val.jsonl             (validation pairs: films the model never trains on)
-          data/processed/train_medium.jsonl    (EXTRA pairs, added to train.jsonl only in the noisy-data experiment)
 
   What it does, in order:
     1. Throw away every pair whose film is one of the MS-ToT test films (otherwise we would train on test answers).
@@ -57,7 +55,6 @@ def shingles(text):
 # Load everything, and collect what makes a pair "forbidden": a test film, or a near-copy of a test query.
 # ---------------------------------------------------------------------------------------------------------------
 high = read_jsonl(f"{PROCESSED}/pairs_high.jsonl")
-medium = read_jsonl(f"{PROCESSED}/pairs_medium.jsonl")
 tests = read_jsonl(f"{PROCESSED}/mstot_queries.jsonl")
 
 test_films = {t["film_title"] for t in tests if t.get("film_title")}
@@ -81,7 +78,6 @@ def remove_test_overlap(pairs, name):
 
 
 high = remove_test_overlap(high, "high")
-medium = remove_test_overlap(medium, "medium")
 
 # ---------------------------------------------------------------------------------------------------------------
 # Step 3 (cap) and step 4 (split by film), on the high-confidence pairs.
@@ -104,30 +100,15 @@ for film in sorted(by_film):
     (val if film in val_films else train).extend(posts[:CAP])
 
 # ---------------------------------------------------------------------------------------------------------------
-# Medium-confidence extras (only used in the noisy-data experiment). They must never touch a validation film, and
-# they respect the same CAP per film, counting the posts that train.jsonl already has for that film.
-# ---------------------------------------------------------------------------------------------------------------
-used = Counter(p["film_title"] for p in train)
-train_medium = []
-rng.shuffle(medium)
-for p in medium:
-    if p["film_title"] in val_films or used[p["film_title"]] >= CAP:
-        continue
-    used[p["film_title"]] += 1
-    train_medium.append(p)
-
-# ---------------------------------------------------------------------------------------------------------------
 # Safety checks, then save.
 # ---------------------------------------------------------------------------------------------------------------
 train_films = {p["film_title"] for p in train}
 assert not (train_films & val_films), "a film is in both train and validation"
-assert not ((train_films | val_films | {p["film_title"] for p in train_medium}) & test_films), "a test film leaked"
+assert not ((train_films | val_films) & test_films), "a test film leaked"
 
 write_jsonl(f"{PROCESSED}/train.jsonl", train)
 write_jsonl(f"{PROCESSED}/val.jsonl", val)
-write_jsonl(f"{PROCESSED}/train_medium.jsonl", train_medium)
 
 print(f"\ntrain        : {len(train):6d} pairs, {len(train_films):6d} films")
 print(f"val          : {len(val):6d} pairs, {len({p['film_title'] for p in val}):6d} films")
-print(f"train_medium : {len(train_medium):6d} extra pairs (noisy-data experiment only)")
 print(f"test (MS-ToT): {len(tests):6d} queries, {len(test_films)} films   <- never trained on")

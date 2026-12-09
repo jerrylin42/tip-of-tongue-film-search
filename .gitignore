@@ -13,5 +13,3 @@ models/checkpoints/
 *.npy
 *.parquet
 
-# Personal notes, not ready for the repo yet
-docs/PIPELINE.md

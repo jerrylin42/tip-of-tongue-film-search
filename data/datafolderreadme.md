@@ -1,0 +1,1 @@
+There are no data files here because the data files are too large to store in Github (They are git ignored in my local repo) See releases for the data and setup.md to see how to download the data. 
